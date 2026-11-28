@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync,readFileSync} from 'node:fs';
+import {galleryPreview,galleryDisplayMode} from '../src/features/public/model/institution-content.js';
+const valid='https://res.cloudinary.com/example/image/upload/v123/campus.jpg | Campus';
+test('empty gallery gets generic preview',()=>assert.equal(galleryDisplayMode([]),'preview'));
+test('invalid links never replace preview',()=>assert.equal(galleryDisplayMode([{content:'https://example.com/x.jpg | Invalid'}]),'preview'));
+test('published image replaces generic preview',()=>assert.equal(galleryDisplayMode([{content:valid}]),'published'));
+test('preview uses three distinct local assets that exist',()=>{assert.equal(new Set(galleryPreview.map(i=>i.url)).size,3);for(const i of galleryPreview){assert.ok(i.url.startsWith('/images/'));assert.ok(existsSync(new URL('../public'+i.url,import.meta.url)));}});
+test('preview is clearly labeled and only conditional on gallery route',()=>{const source=readFileSync(new URL('../src/features/public/components/InstitutionSection.jsx',import.meta.url),'utf8');assert.ok(source.includes('These do not depict this institution'));assert.ok(source.includes("current==='gallery'&&galleryDisplayMode(sections)==='preview'"));});

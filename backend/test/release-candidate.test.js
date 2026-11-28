@@ -1,0 +1,17 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,access} from 'node:fs/promises';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {isolatedDatabase} from '../scripts/test-db-guard.js';
+import {publicDocumentsEnabled,preparePublicDocuments,scanAdmissionDocument} from '../src/modules/admissions/public-document-policy.js';
+const env={NODE_ENV:'test',ERP_ALLOW_TEST_DATABASE:'YES',DATABASE_URL:'postgresql://fixture:password@localhost:5432/education_erp_release_test_01?schema=public'};
+test('test database guard allows explicit isolated local test DB',()=>assert.equal(isolatedDatabase(env),'education_erp_release_test_01'));
+for(const [name,changes] of [['ordinary ERP database',{DATABASE_URL:env.DATABASE_URL.replace('education_erp_release_test_01','education_erp')}],['remote DB',{DATABASE_URL:env.DATABASE_URL.replace('localhost','db.example.com')}],['production',{NODE_ENV:'production'}],['missing consent',{ERP_ALLOW_TEST_DATABASE:''}],['connection override',{DATABASE_URL:env.DATABASE_URL+'&host=remote'}],['unknown schema',{DATABASE_URL:env.DATABASE_URL.replace('schema=public','schema=private')}]] )test(`guard rejects ${name}`,()=>assert.throws(()=>isolatedDatabase({...env,...changes})));
+const scanEnv={PUBLIC_ADMISSION_DOCUMENTS_ENABLED:'true',ADMISSION_SCANNER_PATH:join(tmpdir(),'scanner')};
+const pdf=Buffer.from('%PDF-1.4 test fixture');const png=Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),Buffer.alloc(12)]);
+test('public uploads default off and require absolute scanner path',()=>{assert.equal(publicDocumentsEnabled({}),false);assert.equal(publicDocumentsEnabled({...scanEnv,ADMISSION_SCANNER_PATH:'relative'}),false);assert.equal(publicDocumentsEnabled(scanEnv),true);});
+test('categories are server-mapped and file types validated',()=>{const docs=preparePublicDocuments({photo:[{buffer:png}],academicRecord:[{buffer:pdf}]});assert.deepEqual(docs.map(x=>[x.category,x.format]),[['APPLICANT_PHOTO','png'],['ACADEMIC_RECORD','pdf']]);});
+test('photo PDF, duplicate field and unknown category rejected',()=>{assert.throws(()=>preparePublicDocuments({photo:[{buffer:pdf}]}));assert.throws(()=>preparePublicDocuments({photo:[{buffer:png},{buffer:png}]}));assert.throws(()=>preparePublicDocuments({unknown:[{buffer:pdf}]}));});
+test('scanner reads exact bytes and removes temporary file after success',async()=>{let file;await scanAdmissionDocument(pdf,{env:scanEnv,execute:async(path,args,opts)=>{assert.equal(path,scanEnv.ADMISSION_SCANNER_PATH);file=args[1];assert.deepEqual(await readFile(file),pdf);assert.equal(opts.timeout,30000);}});await assert.rejects(access(file));});
+test('scanner fails closed on infected file and scanner outage',async()=>{for(const [exit,code] of [[1,'UNSAFE_FILE'],[2,'SCANNER_UNAVAILABLE']])await assert.rejects(scanAdmissionDocument(pdf,{env:scanEnv,execute:async()=>{throw Object.assign(new Error('scanner'),{code:exit});}}),e=>e.code===code);});

@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {MAX_PHOTOS,MAX_BYTES,photoFileError,captionError,serializePhotos,mergePhoto,suggestedCaption} from '../src/features/institute-admin/model/website-photo-model.js';
+const a={url:'https://res.cloudinary.com/test/image/upload/a.jpg',caption:'Campus'},b={url:'https://res.cloudinary.com/test/image/upload/b.jpg',caption:'Library'};
+test('valid file formats and boundaries',()=>{assert.equal(photoFileError({type:'image/jpeg',size:MAX_BYTES}),null);assert.equal(photoFileError({type:'image/png',size:1}),null);for(const f of [null,{type:'image/svg+xml',size:1},{type:'image/png',size:0},{type:'image/png',size:MAX_BYTES+1}])assert.ok(photoFileError(f));});
+test('captions required and bounded',()=>{assert.equal(captionError('Campus'),null);for(const c of ['','  ','a|b','a\nb','x'.repeat(201)])assert.ok(captionError(c));});
+test('cover replaces existing selection',()=>assert.deepEqual(mergePhoto([a],b,{cover:true}),[b]));
+test('gallery append retains existing photos',()=>assert.deepEqual(mergePhoto([a],b),[a,b]));
+test('gallery replacement retains order',()=>assert.deepEqual(mergePhoto([a,b],b,{index:0}),[b,b]));
+test('gallery limit enforced',()=>assert.throws(()=>mergePhoto(Array(MAX_PHOTOS).fill(a),b),/limit/));
+test('invalid replacement index rejected',()=>assert.throws(()=>mergePhoto([a],b,{index:2}),/no longer/));
+test('serialize produces existing storage contract',()=>assert.equal(serializePhotos([a,b]),`${a.url} | Campus\n${b.url} | Library`));
+test('file name caption suggestions',()=>assert.equal(suggestedCaption('school-campus_1.jpg'),'school campus 1'));

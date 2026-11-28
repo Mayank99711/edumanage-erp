@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {validateQuestions,visibleWork,assignmentResponse} from '../src/modules/assessments/policy.js';
+const short={type:'SHORT_ANSWER',prompt:'Explain closures',marks:5,options:[]};
+const mcq={type:'MCQ',prompt:'Choose the correct value',marks:5,options:['1','2','3','4']};
+test('question marks match exam total on publish',()=>assert.deepEqual(validateQuestions([short,mcq],10,{publishing:true}),[short,mcq]));
+test('partial draft allowed but incomplete publication rejected',()=>{assert.deepEqual(validateQuestions([short],10),[short]);assert.throws(()=>validateQuestions([short],10,{publishing:true}));assert.throws(()=>validateQuestions([],10,{publishing:true}));});
+test('overallocated marks rejected even in draft',()=>assert.throws(()=>validateQuestions([short,mcq],9)));
+test('invalid question text, types, marks rejected',()=>{for(const q of [{...short,prompt:'  '},{...short,marks:0},{...short,marks:1.5},{...short,type:'unknown'}])assert.throws(()=>validateQuestions([q],10));});
+test('MCQ requires four distinct nonblank options',()=>{for(const options of [['1','2'],['1','2','3',' '],['a','A','b','c']])assert.throws(()=>validateQuestions([{...mcq,options}],10));});
+test('non MCQ cannot include options',()=>assert.throws(()=>validateQuestions([{...short,options:['a']}],10)));
+test('offline exam questions are hidden from student and parent responses',()=>{const w={kind:'EXAM',questions:[short]};for(const role of ['STUDENT','PARENT'])assert.deepEqual(visibleWork(w,role).questions,[]);assert.deepEqual(visibleWork(w,'TEACHER').questions,[short]);assert.deepEqual(w.questions,[short]);});
+test('published assignment questions are available to learner',()=>assert.deepEqual(visibleWork({kind:'ASSIGNMENT',questions:[short]},'STUDENT').questions,[short]));
+test('question-wise submission validates complete and valid responses',()=>{const w={questions:[short,mcq]};assert.equal(assignmentResponse(w,{answers:['A closure','2']}),'1. A closure\n\n2. 2');for(const b of [{answers:['one']},{answers:[' ','2']},{answers:['one','wrong']},{submission:'bypass'},{answers:['one','2'],submission:'both'}])assert.throws(()=>assignmentResponse(w,b));});
+test('submission total size limit enforced and legacy assignments retained',()=>{assert.throws(()=>assignmentResponse({questions:[short,short]},{answers:['a'.repeat(4000),'b'.repeat(4000)]}));assert.equal(assignmentResponse({questions:[]},{submission:' old answer '}),'old answer');});

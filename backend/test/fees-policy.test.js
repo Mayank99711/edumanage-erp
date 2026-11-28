@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {feeScope,money,totals,installments,recordPayment} from '../src/modules/fees/policy.js';
+const user={id:'u',status:'ACTIVE',emailVerifiedAt:new Date()},tenant={instituteId:'i',membershipId:'m',role:'INSTITUTE_ADMIN'};
+const charge={amountPaise:10000,discountPaise:1000,payments:[{amountPaise:2000}]};
+const input={amountPaise:3000,method:'UPI',reference:'verified-reference',requestKey:'key'};
+function fixture(previous=null,available=charge){const writes=[],calls=[];return {writes,calls,tx:{feePayment:{findFirst:async q=>{calls.push(q);return previous;},create:async q=>{writes.push(q.data);return {id:'payment',...q.data};}},feeCharge:{findFirst:async q=>{calls.push(q);return available;}},auditLog:{create:async q=>writes.push(q.data)}}};}
+test('money is positive integer paise, not floating point',()=>{assert.equal(money(100),100);for(const v of [0,-1,1.5,NaN,'100',1000000001])assert.throws(()=>money(v));});
+test('installments preserve exact totals and discount without rounding losses',()=>{const rows=installments(10001,1000,3);assert.equal(rows.reduce((s,r)=>s+r.amountPaise,0),10001);assert.equal(rows.reduce((s,r)=>s+r.discountPaise,0),1000);assert.deepEqual(rows.map(r=>r.installment),[1,2,3]);});
+test('invalid discount or count rejected',()=>{assert.throws(()=>installments(100,101,2));assert.throws(()=>installments(100,0,0));assert.throws(()=>installments(100,0,37));});
+test('remaining balance is exact',()=>assert.deepEqual(totals(charge),{netPaise:9000,paidPaise:2000,balancePaise:7000}));
+test('student and parent scopes enforce active linked tenant enrollment',()=>{assert.deepEqual(feeScope({...tenant,role:'STUDENT'},user),{instituteId:'i',enrollment:{instituteId:'i',status:'ACTIVE',student:{userId:'u'}}});assert.deepEqual(feeScope({...tenant,role:'PARENT'},user).enrollment.guardians.some,{instituteId:'i',active:true,guardian:{userId:'u'}});});
+test('unverified or unsupported user rejected',()=>{assert.throws(()=>feeScope({...tenant,role:'STUDENT'},{...user,emailVerifiedAt:null}));assert.throws(()=>feeScope({...tenant,role:'EMPLOYEE'},user));});
+test('payment writes tenant-scoped receipt and actor audit',async()=>{const f=fixture();const p=await recordPayment(f.tx,tenant,user,'c',input,'req');assert.equal(p.instituteId,'i');assert.match(p.receiptNo,/^RCT-/);assert.deepEqual(f.calls[1].where,{instituteId:'i',id:'c'});assert.equal(f.writes[1].actorId,'u');assert.equal(f.writes[1].action,'FEE_PAYMENT_RECORDED');});
+test('overpayment rejected without writes',async()=>{const f=fixture();await assert.rejects(recordPayment(f.tx,tenant,user,'c',{...input,amountPaise:7001},'req'));assert.equal(f.writes.length,0);});
+test('noncash reference required',async()=>{const f=fixture();await assert.rejects(recordPayment(f.tx,tenant,user,'c',{...input,reference:''},'req'));assert.equal(f.calls.length,0);});
+test('same idempotency key and payload returns existing receipt',async()=>{const prior={id:'p',chargeId:'c',...input};const f=fixture(prior);assert.equal(await recordPayment(f.tx,tenant,user,'c',input,'req'),prior);assert.equal(f.writes.length,0);});
+test('changed retry payload rejected without writes',async()=>{const f=fixture({chargeId:'c',...input});await assert.rejects(recordPayment(f.tx,tenant,user,'c',{...input,amountPaise:3001},'req'));assert.equal(f.writes.length,0);});
+test('cross-tenant or missing charge cannot be paid',async()=>{const f=fixture(null,null);await assert.rejects(recordPayment(f.tx,tenant,user,'c',input,'req'));assert.equal(f.writes.length,0);});
+test('student cannot collect payments',async()=>{const f=fixture();await assert.rejects(recordPayment(f.tx,{...tenant,role:'STUDENT'},user,'c',input,'req'));assert.equal(f.calls.length,0);});

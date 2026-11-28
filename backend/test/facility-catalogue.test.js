@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {facilityChange} from '../src/modules/operations/policy.js';
+const route={version:2,active:true,name:'North route',vehicleNumber:'BUS-01',pickupDetails:'Gate A',capacity:20};
+const room={version:2,active:true,building:'Block A',roomNumber:'101',capacity:4};
+const edit=(record,extra={})=>({...record,action:'EDIT',...extra});
+test('unused route can be edited without changing tenant or version directly',()=>assert.deepEqual(facilityChange('routes',route,edit(route,{name:'New route',instituteId:'other'}),0,0),{name:'New route',vehicleNumber:'BUS-01',pickupDetails:'Gate A',capacity:20,version:{increment:1}}));
+test('room capacity cannot fall below occupied beds',()=>assert.throws(()=>facilityChange('rooms',room,edit(room,{capacity:2}),3,3),{status:409}));
+test('allocated resource can increase capacity',()=>assert.equal(facilityChange('rooms',room,edit(room,{capacity:6}),3,3).capacity,6));
+test('allocated route history protects route identity and instructions',()=>{for(const change of [{name:'Other'},{vehicleNumber:'NEW'},{pickupDetails:'Different gate'}])assert.throws(()=>facilityChange('routes',route,edit(route,change),0,1),{status:409});});
+test('room history protects room identity',()=>assert.throws(()=>facilityChange('rooms',room,edit(room,{roomNumber:'102'}),0,1),{status:409}));
+test('archive requires all allocations released',()=>{assert.throws(()=>facilityChange('routes',route,{action:'ARCHIVE',version:2},1,1),{status:409});assert.deepEqual(facilityChange('routes',route,{action:'ARCHIVE',version:2},0,2),{active:false,version:{increment:1}});});
+test('delete only unused resources',()=>{assert.equal(facilityChange('rooms',room,{action:'DELETE',version:2},0,0),null);assert.throws(()=>facilityChange('rooms',room,{action:'DELETE',version:2},0,1),{status:409});});
+test('stale edits rejected',()=>assert.throws(()=>facilityChange('rooms',room,edit(room,{version:1}),0,0),{status:409}));
+test('archived records can be restored but not edited',()=>{assert.throws(()=>facilityChange('rooms',{...room,active:false},edit(room),0,0),{status:409});assert.deepEqual(facilityChange('rooms',{...room,active:false},{action:'RESTORE',version:2},0,1),{active:true,version:{increment:1}});});
+test('invalid counts and capacity rejected',()=>{assert.throws(()=>facilityChange('rooms',room,edit(room),2,1),{status:400});for(const capacity of [0,1.5,1001])assert.throws(()=>facilityChange('rooms',room,edit(room,{capacity}),0,0),{status:409});});

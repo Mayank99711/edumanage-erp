@@ -1,0 +1,11 @@
+import {Router} from 'express';
+import rateLimit from 'express-rate-limit';
+import {z} from 'zod';
+import {HttpError} from '../../shared/errors.js';
+import {createEmailService} from '../../shared/email/service.js';
+import {issuePasswordReset,resetPassword} from './password-recovery.js';
+const wrap=f=>(req,res,next)=>Promise.resolve().then(()=>f(req,res)).catch(next);
+const parse=(s,v)=>{const r=s.safeParse(v);if(!r.success)throw new HttpError(400,'VALIDATION_ERROR','Check required fields');return r.data;};
+export function recoveryRoutes(db,origin){const r=Router();r.use((req,res,next)=>{res.set('Cache-Control','no-store');if(req.method==='POST'&&req.get('Origin')!==origin)return next(new HttpError(403,'ORIGIN_DENIED','Request origin not allowed'));next();});const limiter=rateLimit({windowMs:15*60000,limit:8,standardHeaders:true,legacyHeaders:false,message:{error:{code:'RATE_LIMITED',message:'Too many attempts. Try again later.'}}});
+ r.post('/forgot-password',limiter,wrap(async(req,res)=>{const {email}=parse(z.object({email:z.string().trim().email().max(254)}).strict(),req.body);const service=createEmailService();if(!service.enabled)throw new HttpError(503,'EMAIL_UNAVAILABLE','Password recovery email is unavailable. Contact your institution.');try{const issued=await issuePasswordReset(db,email);if(issued){try{await service.sendPasswordReset(issued);}catch{await db.userActionToken.updateMany({where:{tokenHash:issued.tokenHash,type:'RESET_PASSWORD',usedAt:null},data:{usedAt:new Date()}});console.warn('Password recovery delivery failed',req.id);}}}catch(e){console.warn('Password recovery request failed',req.id,e.code||e.name);}res.status(202).json({message:'If this account is eligible, a reset link will be sent. Check your inbox and spam folder.'});}));
+ r.post('/reset-password',limiter,wrap(async(req,res)=>{const b=parse(z.object({token:z.string().min(32).max(256),password:z.string().min(12).max(128)}).strict(),req.body);try{await resetPassword(db,b.token,b.password,req.id);}catch(e){if(e.code==='P2034')throw new HttpError(409,'RESET_CONFLICT','Request a new reset link');throw e;}res.json({message:'Password updated. Sign in with your new password.'});}));return r;}

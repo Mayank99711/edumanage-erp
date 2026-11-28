@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {paymentLabel,methodLockLabel,canChooseMethod} from '../src/features/fees/model/payment-state.js';
+test('confirmed payment and pending method display different labels',()=>{assert.equal(paymentLabel({paymentStatus:'PAID'}),'Paid');assert.equal(paymentLabel({paymentStatus:'AWAITING_CONFIRMATION'}),'Awaiting confirmation');assert.equal(paymentLabel({paymentStatus:'WAIVED'}),'No payment due');});
+test('unknown state is not presented as paid and lock guidance is clear',()=>{assert.match(paymentLabel({}),/unavailable/);assert.equal(methodLockLabel({methodLockReason:'SETTLED'}),'Payment method locked');assert.equal(methodLockLabel({methodLockReason:'ONLINE_PENDING'}),'Check payment status');});
+
+test('method action hidden for zero balance, paid, waived or processing even with stale flag',()=>{for(const row of [{balancePaise:0,paymentStatus:'UNPAID'},{balancePaise:100,paymentStatus:'PAID'},{balancePaise:100,paymentStatus:'PROCESSING'},{balancePaise:100,paymentStatus:'WAIVED'}])assert.equal(canChooseMethod({...row,canChangeMethod:true}),false);for(const paymentStatus of ['UNPAID','AWAITING_CONFIRMATION','PARTIALLY_PAID'])assert.equal(canChooseMethod({balancePaise:100,paymentStatus,canChangeMethod:true}),true);assert.equal(canChooseMethod({balancePaise:100,paymentStatus:'UNPAID',canChangeMethod:false}),false);});

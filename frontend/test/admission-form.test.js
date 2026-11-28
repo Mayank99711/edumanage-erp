@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {admissionProgram,validateAdmissionStep} from '../src/features/admissions/model/admission-form.js';
+const options={sessions:[{id:'s1',name:'2026'},{id:'s2',name:'2027'}],classes:[{id:'c1',sessionId:'s1',name:'Class 10'}],courses:[{id:'co1',name:'Web development'}],collegeSemesters:[{id:'sem1',sessionId:'s2',degree:{name:'BCA'},number:1}]};
+const form={applicantName:'Test Applicant',email:'student@example.invalid',phone:'1234567890',dateOfBirth:'2010-01-01',address:'Test address',previousSchool:'',sessionId:'s1',classId:'c1',courseId:'',collegeSemesterId:''};
+const now=new Date('2026-11-27T00:00:00Z');
+test('valid personal details',()=>assert.equal(validateAdmissionStep(form,options,0,now),''));
+test('blank applicant rejected',()=>assert.notEqual(validateAdmissionStep({...form,applicantName:'   '},options,0,now),''));
+test('invalid date rejected',()=>assert.notEqual(validateAdmissionStep({...form,dateOfBirth:'bad'},options,0,now),''));
+test('future date rejected',()=>assert.notEqual(validateAdmissionStep({...form,dateOfBirth:'2028-01-01'},options,0,now),''));
+test('invalid email and phone rejected',()=>{assert.notEqual(validateAdmissionStep({...form,email:'abc'},options,0,now),'');assert.notEqual(validateAdmissionStep({...form,phone:'abcdefg'},options,0,now),'');});
+test('school class in selected session accepted',()=>assert.equal(admissionProgram(form,options),'Class 10'));
+test('school class in another session rejected',()=>assert.equal(admissionProgram({...form,sessionId:'s2'},options),null));
+test('coaching course accepted',()=>assert.equal(admissionProgram({...form,classId:'',courseId:'co1'},options),'Web development'));
+test('college degree and semester accepted',()=>assert.equal(admissionProgram({...form,classId:'',sessionId:'s2',collegeSemesterId:'sem1'},options),'BCA — Semester 1'));
+test('multiple programs rejected',()=>assert.equal(admissionProgram({...form,courseId:'co1'},options),null));
+test('missing or unavailable program rejected',()=>{assert.notEqual(validateAdmissionStep({...form,classId:''},options,1),'');assert.notEqual(validateAdmissionStep({...form,classId:'unknown'},options,1),'');});
+test('unknown academic session rejected',()=>assert.equal(admissionProgram({...form,sessionId:'unknown'},options),null));

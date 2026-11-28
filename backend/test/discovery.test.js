@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {createApp} from '../src/app.js';
+async function run(db,path,check){const s=createApp({db,origin:'http://localhost:5173'}).listen(0);try{const r=await fetch(`http://127.0.0.1:${s.address().port}/api/v1/public/${path}`);await check(r,await r.json());}finally{await new Promise(r=>s.close(r));}}
+test('invalid pagination rejected',()=>run({},'institutes?page=0',(r)=>assert.equal(r.status,400)));
+test('unpublished or missing institute not returned',()=>run({institute:{findFirst:async args=>{assert.equal(args.where.AND[0].published,true);assert.equal(args.where.AND[0].approved,true);return null;}}},'institutes/hidden',r=>assert.equal(r.status,404)));
+test('listing enforces public filters',()=>run({institute:{findMany:args=>{assert.equal(args.where.AND[0].approved,true);assert.equal(args.where.AND[0].published,true);return Promise.resolve([]);},count:()=>Promise.resolve(0)},$transaction:Promise.all.bind(Promise)},'institutes',(r,b)=>{assert.equal(r.status,200);assert.equal(b.meta.total,0);}));

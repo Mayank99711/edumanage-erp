@@ -1,0 +1,37 @@
+{
+  "name": "backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test test/**/*.test.js",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate": "prisma migrate dev",
+    "test:integration": "node scripts/test-institute-admin.js",
+    "test:academics": "node scripts/test-academics.js",
+    "test:activation": "node scripts/test-activation.js",
+    "db:seed:hierarchy": "node scripts/seed-academic-hierarchy.js",
+    "db:deploy": "prisma migrate deploy",
+    "db:status": "prisma migrate status",
+    "db:permissions": "node scripts/seed-permissions.js",
+    "db:admin": "node scripts/create-super-admin.js"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.3",
+    "cloudinary": "^2.11.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "prisma": "6.19.3"
+  }
+}

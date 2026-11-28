@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {websitePages,websiteContentError,publicImageUrl,sectionScope} from '../../src/modules/institute-admin/website-policy.js';
+const img='https://res.cloudinary.com/example/image/upload/v123/campus.jpg';
+test('all seven pages and homepage cover supported',()=>assert.equal(websitePages.length,8));
+test('unknown page rejected',()=>assert.ok(websiteContentError('Unknown','Text')));
+test('empty content rejected',()=>assert.ok(websiteContentError('About',' ')));
+test('oversized content rejected',()=>assert.ok(websiteContentError('Faculty','x'.repeat(5001))));
+test('public information accepted',()=>assert.equal(websiteContentError('Facilities','Library information'),null));
+test('gallery accepts public Cloudinary image with caption',()=>assert.equal(websiteContentError('Gallery',img+' | Campus'),null));
+test('gallery rejects captionless image',()=>assert.ok(websiteContentError('Gallery',img)));
+test('gallery rejects excessive entries',()=>assert.ok(websiteContentError('Gallery',Array(21).fill(img+' | Campus').join('\n'))));
+test('gallery rejects private and arbitrary links',()=>{for(const x of ['http://res.cloudinary.com/example/image/upload/campus.jpg','https://example.com/image.jpg','https://res.cloudinary.com/example/image/authenticated/campus.jpg','https://res.cloudinary.com.example.com/example/image/upload/campus.jpg',img+'?token=secret',img+'#secret','https://x:y@res.cloudinary.com/example/image/upload/campus.jpg','javascript:alert(1)'])assert.equal(publicImageUrl(x),false,x);});
+test('scope requires institution and record',()=>assert.deepEqual(sectionScope('tenant-a','section-b'),{instituteId:'tenant-a',id:'section-b'}));

@@ -1,0 +1,30 @@
+.fees-ui .fee-summary,.fee-details .fee-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}.fee-summary>div{padding:16px;background:#fff;border:1px solid #dbe3ef;border-radius:12px;min-width:0;display:flex;flex-direction:column;gap:8px}.fee-summary small,.fee-receipt small,.fee-balance span{color:#64748b;font-size:13px;overflow-wrap:anywhere}.fee-summary strong{font-size:clamp(17px,2vw,24px);color:#0f172a;overflow-wrap:anywhere}.fee-tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.fee-details{padding:20px}.fee-receipt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #e2e8f0}.fee-receipt>div,.fee-balance{display:flex;flex-direction:column;gap:5px;min-width:0}.fee-balance{background:#f8fafc;border:1px solid #dbe3ef;border-radius:10px;padding:12px}.fee-check{display:flex!important;align-items:center;gap:8px}.fee-check input[type=checkbox]{width:16px!important;height:16px!important;flex:none}.fee-overdue{color:#b45309!important}.fee-details h3{font-size:16px;margin:12px 0}.fees-ui .tt-actions{flex-wrap:wrap}@media(max-width:600px){.fees-ui .fee-summary,.fee-details .fee-summary{grid-template-columns:1fr}.fee-receipt{align-items:flex-start;flex-direction:column}}
+
+.fees-ui .fee-methods{margin:0 0 20px;padding:20px;border:1px solid #dbe3ef;border-radius:12px;background:#fff}.fee-methods header h2{font-size:17px;font-weight:650;margin:0 0 4px;color:#0f172a}.fee-methods header p,.fee-method-note{font-size:13px;color:#64748b;margin:0;line-height:1.6}.fee-method-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.fee-method-grid article{border:1px solid #e2e8f0;border-radius:10px;padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}.fee-method-grid article svg{color:#2563eb}.fee-method-grid h3{font-size:14px;color:#0f172a;font-weight:650;margin:0}.fee-method-grid p{font-size:13px;line-height:1.5;color:#475569;margin:0}.fee-method-ready,.fee-method-muted{font-size:11px;border-radius:6px;padding:3px 7px;background:#eef2f7;color:#475569}.fee-method-ready{background:#e7f5ec;color:#166534}.fee-method-note{border-top:1px solid #e2e8f0;padding-top:12px}@media(max-width:1050px){.fee-method-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.fee-method-grid{grid-template-columns:1fr}.fees-ui .fee-methods{padding:14px}}
+
+.fees-ui .fee-preference-summary{display:grid;gap:4px;min-width:150px;max-width:240px;overflow-wrap:anywhere}.fees-ui .fee-preference-summary small{display:block;color:#475569}.fee-preference-form{border:0;display:grid;gap:16px;padding:20px;margin:0;min-width:0}.fee-preference-form .fee-balance{display:grid;gap:4px}.fee-choice-list{display:grid;gap:8px}.fee-choice{display:flex;align-items:center;gap:12px;border:1px solid #dbe2ea;border-radius:10px;padding:12px;cursor:pointer;background:white;color:#0f172a}.fee-choice-selected{border-color:#2563eb;background:#eff6ff}.fee-choice input[type=radio]{width:16px!important;height:16px!important;margin:0!important;flex:none;accent-color:#2563eb}.fee-choice>svg{flex:none;color:#2563eb}.fee-choice>span{flex:1;min-width:0;display:grid;gap:3px}.fee-choice small{font-size:12px;color:#475569;line-height:1.4}.fee-choice:focus-within{outline:2px solid #2563eb;outline-offset:2px}.fee-preference-form textarea{resize:vertical}.fees-ui .fee-methods{margin-top:16px}@media(max-width:600px){.fee-preference-form{padding:14px}.fee-choice{gap:8px;padding:10px}}
+
+/* Payment preference: scroll the form body, not the dialog or page. */
+.erp-dialog .fee-preference-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.erp-dialog .fee-preference-form { align-content: start; gap: 12px; }
+.erp-dialog .erp-form label.fee-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 400;
+  padding: 10px 12px;
+}
+.erp-dialog .fee-choice > span > strong { font-weight: 600; }
+.erp-dialog .fee-choice > span > small { font-weight: 400; }
+.erp-dialog .fee-choice input[type=radio] { padding: 0; }
+@media (max-width: 600px) {
+  .erp-dialog .fee-preference-form { padding: 14px; }
+  .erp-dialog .erp-form label.fee-choice { padding: 10px; gap: 8px; }
+}

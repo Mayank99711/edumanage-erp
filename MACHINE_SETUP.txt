@@ -1,0 +1,165 @@
+EDUMANAGE ERP - NEW MACHINE SETUP GUIDE
+======================================
+For Windows PowerShell, macOS and Linux
+
+This guide installs the existing React / Express / PostgreSQL / Prisma ERP.
+The repository contains source and schema migrations, not existing database
+records, private uploads, personal credentials or environment secrets.
+
+1. INSTALL PREREQUISITES
+------------------------
+Install Node.js 22.x (npm included), Git and PostgreSQL 18.
+Keep the PostgreSQL service running locally. Install pgAdmin if you prefer
+creating the database using a graphical interface. Internet access to the
+npm registry is needed. GitHub CLI is only needed for repository publishing;
+Tailscale is only needed for private mobile preview.
+
+Check:
+  node -v
+  npm -v
+  git --version
+
+2. GET THE SOURCE
+-----------------
+Clone the authorized private GitHub repository using its actual URL once
+it has been created, or extract the complete verified source snapshot.
+Enter the education-erp project root (contains package.json, backend,
+frontend, scripts and README.md). Do not extract over another project.
+
+  git clone <actual-private-repository-url>
+  cd <cloned-repository-directory>
+
+3. CREATE LOCAL ENVIRONMENT FILES AND INSTALL
+---------------------------------------------
+From the project root:
+
+  npm run setup
+
+Windows: use npm.cmd instead of npm if PowerShell blocks npm.ps1.
+The command preserves existing .env files, creates missing files from
+committed templates, runs npm ci, validates Prisma and generates its client.
+It does not create a database, deploy migrations, seed data or install OS
+software. Do not delete package-lock.json or force-update dependencies.
+For environment templates only: node scripts/setup.mjs --configure-only
+
+4. CREATE A NEW EMPTY LOCAL DATABASE
+-------------------------------------
+Use pgAdmin or the PostgreSQL createdb tool to create:
+  education_erp_test_local_01
+Choose an authorized local PostgreSQL user with rights to this database.
+If using createdb, supply your actual authorized user, for example:
+  createdb -h localhost -p 5432 -U <local-role> education_erp_test_local_01
+Do not restore or overwrite an existing database during this procedure.
+
+Edit backend/.env locally. Use the template's keys; change these values:
+  NODE_ENV=development
+  PORT=4000
+  DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/education_erp_test_local_01?schema=public
+  FRONTEND_ORIGIN=http://localhost:5173
+  APP_PUBLIC_URL=http://localhost:5173
+  SMTP_ENABLED=false
+  RAZORPAY_ENABLED=false
+  PUBLIC_ADMISSION_DOCUMENTS_ENABLED=false
+  LMS_STORAGE_PROVIDER=local
+  LMS_STORAGE_DIR=.private-learning-files
+Replace USER and PASSWORD with your local PostgreSQL role and password;
+URL-encode special characters in URL credentials. Leave external service
+credentials blank unless authorized and needed. Do not commit .env files.
+
+In frontend/.env set:
+  VITE_API_URL=/api/v1
+No secrets belong in VITE_ variables: these are visible to the browser.
+
+5. INITIALIZE THE FRESH DATABASE
+--------------------------------
+Only after checking the intended database name and connection, run:
+  npm run db:deploy
+  npm run db:status
+  npm run db:permissions
+All migrations should be up to date. For an EXISTING database, first create
+a restorable backup and verify pending migrations against a restored copy.
+Never use prisma migrate reset, db push --force-reset or truncate tables.
+
+6. CREATE FIRST SUPER ADMIN (FRESH DATABASE ONLY)
+-------------------------------------------------
+Temporarily fill these existing keys in backend/.env using your own local
+admin email, name and strong unique password (12-128 characters):
+  BOOTSTRAP_ADMIN_EMAIL=
+  BOOTSTRAP_ADMIN_NAME=
+  BOOTSTRAP_ADMIN_PASSWORD=
+Run:
+  npm run db:admin
+Remove those temporary values afterward. This command refuses to create a
+second Super Admin. Do not publish or share credentials. Existing database
+users do not need to be recreated.
+
+7. OPTIONAL: SYNTHETIC DEMO DATA (LOCAL TEST DATABASE ONLY)
+----------------------------------------------------------
+Skip this step if preserving an existing database. For testing all 14 types,
+use the guarded fixture scripts only on the new synthetic database from
+Step 4. Keep the same dedicated test password on repeat runs.
+Windows PowerShell (copy this whole block):
+  $env:ERP_FIXTURE_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Test-only password (16-128 characters)' -AsSecureString)).Password
+  try {
+    npm.cmd run db:seed:functional -- --apply --confirm-db=education_erp_test_local_01 --publish-test-institutions --repeat-check
+    if ($LASTEXITCODE -ne 0) { throw 'Functional seeding failed.' }
+    npm.cmd run db:seed:specialized -- --apply --confirm-db=education_erp_test_local_01 --publish-test-institutions --repeat-check
+    if ($LASTEXITCODE -ne 0) { throw 'Specialized seeding failed.' }
+  } finally { Remove-Item Env:ERP_FIXTURE_PASSWORD -ErrorAction SilentlyContinue }
+
+macOS/Linux (Bash or Zsh):
+  (set -e; printf 'Test-only password (16-128 characters): '; read -rs ERP_FIXTURE_PASSWORD; printf '\n'; export ERP_FIXTURE_PASSWORD; npm run db:seed:functional -- --apply --confirm-db=education_erp_test_local_01 --publish-test-institutions --repeat-check; npm run db:seed:specialized -- --apply --confirm-db=education_erp_test_local_01 --publish-test-institutions --repeat-check)
+The subshell does not retain the password after exit. Review each result,
+publication status and repeat-check. Seeded dates reflect the fixture
+scenario, so check active academic sessions if using later dates. Do not
+silently reactivate a real inactive institution type. Example synthetic
+accounts: admin.school@hierarchy.example.test,
+student1.school@hierarchy.example.test, teacher.school@hierarchy.example.test,
+parent.school@hierarchy.example.test. Use the password entered above.
+Specialized institution functionality is not identical to native modules;
+see the complete README for gaps.
+
+8. VERIFY AND START
+-------------------
+Run each command and stop if one fails:
+  npm run db:validate
+  npm run db:generate
+  npm run db:status
+  npm run test:all
+  npm run build
+  npm run repo:check
+  npm run dev
+Keep the last terminal running. Open:
+  http://localhost:5173
+  http://localhost:4000/api/v1/health/live
+  http://localhost:4000/api/v1/health/ready
+The two health endpoints should return up and ready respectively. Login
+using your local administrator or synthetic account. Verify the actual
+browser and representative workflows; a successful build is not proof of
+runtime correctness. To stop the dev server, press Ctrl+C.
+
+9. GITHUB AND SECURE MOBILE ACCESS
+----------------------------------
+Read docs/engineering/GITHUB.md for clean source export, staging review,
+private repository creation and CI. Do not commit database backups, private
+files or credentials. GitHub is source hosting, not an application server.
+Read docs/engineering/MOBILE.md for private HTTPS via Tailscale and a separate
+synthetic test database, education_erp_test_mobile_01. Configure only
+backend/.env.mobile for that preview. Do not expose the normal dev server,
+PostgreSQL or real ERP database to the internet. Do not use a public tunnel.
+Real device security and usability must be tested before making claims.
+
+10. TROUBLESHOOTING
+-------------------
+- npm fails: check Node version, registry/network and the locked dependencies.
+- Prisma cannot connect: check local PostgreSQL service, role, database and URL.
+- Port busy: stop the old intended process, do not kill unrelated processes.
+- Blank page: inspect browser console and API/terminal logs; do not reset DB.
+- Login fails: verify the configured database, account status and origin.
+- Missing fixture: review the seed report; do not use destructive repair.
+- On Windows use npm.cmd when execution policy blocks npm.ps1.
+- For real integrations, configure approved test credentials separately and
+  follow security and provider guidance. Never use production keys for demos.
+
+Refer to README.md for full product documentation, SECURITY.md for security
+boundaries and docs/engineering/SETUP.md for additional setup notes.

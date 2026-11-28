@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {pageDetails,sectionPage,sectionHeading,galleryImages,publicPrograms,contactLines} from '../src/features/public/model/institution-content.js';
+const img='https://res.cloudinary.com/example/image/upload/v123/campus.jpg';
+test('seven cards have dedicated content keys',()=>assert.deepEqual(Object.keys(pageDetails),['about','academics','faculty','admissions','facilities','gallery','contact']));
+test('canonical section titles route to each page',()=>{for(const [key,[label]] of Object.entries(pageDetails))assert.equal(sectionPage(label+': Test heading'),key);});
+test('legacy heading mapped only to matching pages',()=>{assert.equal(sectionPage('Our staff private details'),null);assert.equal(sectionPage('Mission and vision'),'about');assert.equal(sectionPage('Campus facilities'),'facilities');});
+test('display heading strips canonical prefix',()=>assert.equal(sectionHeading('Faculty: Mathematics'),'Mathematics'));
+test('gallery only renders safe captioned public images',()=>assert.deepEqual(galleryImages([img+' | Campus','https://bad.example/image.jpg | Bad',img+'?secret=1 | Bad',img].join('\n')),[{url:img,caption:'Campus'}]));
+test('programs use actual active session options and preserve program types',()=>{const options={sessions:[{id:'s',name:'2026-27'}],classes:[{id:'a',name:'Class 10',sessionId:'s'},{id:'b',name:'Class 9',sessionId:'closed'}],courses:[{id:'c',name:'Web Development',durationDays:90}],collegeSemesters:[{id:'d',sessionId:'s',number:1,degree:{name:'BCA'}}]};assert.deepEqual(publicPrograms(options).map(x=>[x.name,x.type]),[['Class 10','School class'],['Web Development','Course'],['BCA','Semester 1']]);});
+test('no session means no current programs',()=>assert.deepEqual(publicPrograms({sessions:[],courses:[{id:'c',name:'Web Development'}]}),[]));
+test('no data means no fabricated programs',()=>assert.deepEqual(publicPrograms(null),[]));
+test('published contact email and phone become safe links',()=>assert.deepEqual(contactLines('Email: office@example.com\nPhone: +91 12345 67890\nOffice hours: 9 to 5').map(x=>x.href),['mailto:office@example.com','tel:+911234567890',undefined]));
+test('invalid contact fields are plain text',()=>assert.deepEqual(contactLines('Email: javascript:alert(1)\nPhone: 12').map(x=>x.href),[undefined,undefined]));

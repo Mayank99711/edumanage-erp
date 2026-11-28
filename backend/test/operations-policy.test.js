@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {transition,workflows,checkCapacity,salaryAmounts,checkRange,academicKind} from '../src/modules/operations/policy.js';
+test('leave reviews cannot be repeated or reversed',()=>{assert.equal(transition('PENDING','APPROVED',workflows.leave),'APPROVED');assert.throws(()=>transition('APPROVED','REJECTED',workflows.leave),{status:409});});
+test('payroll requires approval before payment',()=>{assert.throws(()=>transition('DRAFT','PAID',workflows.payroll),{status:409});assert.equal(transition('APPROVED','PAID',workflows.payroll),'PAID');assert.throws(()=>transition('PAID','PAID',workflows.payroll));});
+test('expenses require approval before payment',()=>{assert.throws(()=>transition('PENDING','PAID',workflows.expenses));assert.throws(()=>transition('REJECTED','PAID',workflows.expenses));});
+test('notice lifecycle does not republish archived notices',()=>{assert.equal(transition('DRAFT','PUBLISHED',workflows.notices),'PUBLISHED');assert.equal(transition('PUBLISHED','ARCHIVED',workflows.notices),'ARCHIVED');assert.throws(()=>transition('ARCHIVED','PUBLISHED',workflows.notices));});
+test('certificate cannot be issued after revocation',()=>{assert.equal(transition('DRAFT','ISSUED',workflows.certificates),'ISSUED');assert.throws(()=>transition('REVOKED','ISSUED',workflows.certificates));});
+test('capacity prevents overbooking',()=>{assert.doesNotThrow(()=>checkCapacity(1,2));assert.throws(()=>checkCapacity(2,2),{status:409});assert.throws(()=>checkCapacity(-1,2),{status:400});});
+test('salary components use integer paise',()=>{assert.deepEqual(salaryAmounts(3000000,100000,50000),{grossPaise:3100000,deductionPaise:50000,netPaise:3050000});});
+test('reject negative, fractional, overflow and excessive deduction',()=>{for(const input of [[0,0,0],[100,-1,0],[100,0,101],[100,1.2,0],[1000000000,1,0]])assert.throws(()=>salaryAmounts(...input),{status:400});});
+test('date range rejects reversed or invalid input',()=>{assert.doesNotThrow(()=>checkRange(new Date('2026-11-27'),new Date('2026-11-27')));assert.throws(()=>checkRange(new Date('2026-11-28'),new Date('2026-11-27')));assert.throws(()=>checkRange(new Date('invalid'),new Date()));});
+test('college classification fails closed for unknown types',()=>{assert.equal(academicKind('college'),'COLLEGE');assert.equal(academicKind('schools'),'SCHOOL');assert.equal(academicKind('coaching-centres'),'COACHING');assert.equal(academicKind('custom'),'UNCLASSIFIED');});

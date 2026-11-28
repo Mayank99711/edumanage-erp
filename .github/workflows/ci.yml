@@ -1,0 +1,38 @@
+name: ERP verification
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://erp_ci:ci_only_disposable@127.0.0.1:5432/education_erp_test_ci?schema=public
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: erp_ci
+          POSTGRES_PASSWORD: ci_only_disposable
+          POSTGRES_DB: education_erp_test_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U erp_ci -d education_erp_test_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run db:validate
+      - run: npm run db:generate
+      - run: npm run db:deploy
+      - run: npm run test:all
+      - run: npm run build
+      - run: npm run build:mobile
+      - run: npm run repo:check

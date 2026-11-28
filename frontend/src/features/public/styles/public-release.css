@@ -1,0 +1,44 @@
+/* Loaded with Layout, independent of lazy institution routes. */
+.release-public-navbar{position:fixed;inset:0 0 auto;z-index:50;transition:transform .22s ease,background-color .18s ease,color .18s ease,box-shadow .18s ease;}
+.release-public-navbar.is-transparent{background:transparent;}
+.release-public-navbar.is-solid{background:#fff;border-bottom:1px solid #e2e8f0;box-shadow:0 4px 18px #0f172a12;}
+.release-public-navbar[data-hidden="true"]:not([data-menu-open="true"]):not(:has(:focus-visible)){transform:translateY(-110%);}
+.release-public-inner{padding-top:80px;}
+.release-public-navbar nav[aria-label="Mobile navigation"]{max-height:calc(100dvh - 90px);overflow-y:auto;}
+.release-public #main{scroll-margin-top:90px;}
+.release-public .release-skip{position:fixed;}
+.release-public :is(a,button,input,select,summary):focus-visible{outline:2px solid #2563eb;outline-offset:3px;}
+.release-public-navbar.is-transparent :is(a,button):focus-visible{outline-color:#5eead4;}
+.release-home-content{max-width:1280px;margin:auto;padding:clamp(32px,5vw,64px) clamp(20px,4vw,40px);display:grid;gap:clamp(32px,4vw,52px);}
+.release-section-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px;}
+.release-section-heading h2{margin:4px 0 0;font-size:clamp(1.45rem,2.4vw,2rem);font-weight:750;letter-spacing:-.025em;}
+.release-section-heading p{margin:8px 0 0;color:#475569;line-height:1.6;font-size:14px;}
+.release-section-heading .release-kicker{font-size:11px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:#0f766e;margin:0;}
+.release-public .release-home-content .ep-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));}
+.release-public .release-home-content .market-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,285px),1fr));}
+.release-public .ep-visual img,.release-public .ep-institute img{aspect-ratio:16/9;object-fit:cover;}
+.release-public .ep-visual>div,.release-public .ep-institute>div{padding:20px;}
+.release-public .ep-visual h3,.release-public .ep-institute h3{margin:0 0 8px;line-height:1.35;overflow-wrap:anywhere;}
+.release-public .ep-visual p,.release-public .ep-institute p{margin:0 0 12px;overflow-wrap:anywhere;font-size:14px;}
+.release-public .ep-institute .ep-button{margin-top:auto;min-height:42px;}
+.release-public .ep-institute .release-card-meta{display:flex;align-items:start;gap:6px;}
+.release-card-meta svg{flex-shrink:0;margin-top:2px;}
+.release-card-label{display:inline-flex;align-items:center;gap:6px;border-radius:6px;background:#eff6ff;color:#1d4ed8;font-size:11px;font-weight:700;padding:5px 8px;margin-bottom:12px;}
+.release-public .ep-institute .release-art-note{font-size:11px;color:#64748b;margin:0 0 10px;}
+.release-journey{border:1px solid #dce3ed;background:white;border-radius:20px;padding:clamp(20px,3vw,36px);}
+.release-journey-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+.release-journey-item{border:1px solid #e2e8f0;background:#f8fafc;border-radius:12px;padding:18px;}
+.release-journey-item h3{font-size:16px;font-weight:700;margin:12px 0 6px;}
+.release-journey-item p{font-size:14px;line-height:1.6;color:#475569;margin:0;}
+.release-journey-icon{width:42px;height:42px;border-radius:10px;background:#e0f2fe;color:#0369a1;display:grid;place-items:center;}
+.release-faq{display:grid;gap:10px;}
+.release-faq details{border:1px solid #dce3ed;background:white;border-radius:12px;padding:0 18px;}
+.release-faq summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 0;font-weight:650;font-size:14px;}
+.release-faq summary::-webkit-details-marker{display:none;}.release-faq summary svg{flex:none;}.release-faq details[open] summary svg{transform:rotate(180deg);}
+.release-faq p{font-size:14px;color:#475569;line-height:1.7;padding-bottom:17px;margin:0;}
+.release-public .release-home-cta{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:#0f172a;color:white;border-radius:18px;padding:clamp(20px,4vw,36px);}
+.release-home-cta h2{font-weight:750;font-size:clamp(1.3rem,2.4vw,1.8rem);margin:0 0 8px;}.release-home-cta p{color:#cbd5e1;margin:0;}
+.release-public-state{border:1px solid #dce3ed;background:white;border-radius:12px;padding:20px;color:#475569;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;}
+.release-public-state p{margin:0;}.release-public-state button{border:1px solid #cbd5e1;color:#1d4ed8;background:white;padding:8px 14px;border-radius:8px;font-weight:600;}
+@media(max-width:700px){.release-journey-grid{grid-template-columns:1fr;}.release-public .release-home-content .ep-grid{grid-template-columns:1fr;}.release-public .ep-institute>div,.release-public .ep-visual>div{padding:16px;}}
+@media(prefers-reduced-motion:reduce){.release-public-navbar{transition:none;}}

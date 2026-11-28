@@ -1,0 +1,1 @@
+export function isSpecializedMembership(m){return m?.institute?.academicHierarchy?.template?.definition?.engine==='SPECIALIZED'||m?.institute?.type?.hierarchyTemplates?.[0]?.definition?.engine==='SPECIALIZED';}

@@ -1,0 +1,2 @@
+import {useHealth} from '../../../app/providers/HealthContext';
+export function Status(){const {state,refresh}=useHealth();return <section className="panel"><p className="eyebrow">SYSTEM HEALTH</p><h1>Connection status</h1><p role="status" aria-live="polite">{state==='loading'?'Checking API and database…':state==='ready'?'API and database connected':state}</p><button className="btn btn-primary" disabled={state==='loading'} onClick={refresh}>Check again</button></section>;}

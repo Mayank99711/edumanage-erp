@@ -1,0 +1,5 @@
+import {emptyGuardian} from '../model/guardian-form';
+export function GuardianContact({form,onChange,disabled=false}){
+ const fields=[['guardianName','Full name','text',120],['guardianRelationship','Relationship','text',60],['guardianPhone','Phone','tel',25],['guardianEmail','Email (optional)','email',254]];
+ return <fieldset className="edu-ws-wide rounded-xl border border-slate-200 p-4 space-y-3" disabled={disabled}><legend className="px-2 font-semibold text-slate-700">Parent / guardian contact (optional)</legend><p className="text-sm text-slate-600">Enter these details only with permission to share them with the institution. This does not create a parent account. All three main fields are required if you provide a contact.</p><div className="grid gap-3 sm:grid-cols-2">{fields.map(([key,label,type,maxLength])=><label key={key} className="block space-y-1 text-sm font-medium"><span>{label}</span><input className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" type={type} maxLength={maxLength} value={form[key]??emptyGuardian[key]} onChange={e=>onChange(key,e.target.value)}/></label>)}</div></fieldset>;
+}

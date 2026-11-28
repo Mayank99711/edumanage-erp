@@ -1,0 +1,36 @@
+{
+  "name": "education-erp",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "test": "npm run test -w backend",
+    "db:generate": "npm run db:generate -w backend",
+    "db:validate": "npm run db:validate -w backend",
+    "db:migrate": "npm run db:migrate -w backend",
+    "test:all": "node scripts/test-all.mjs",
+    "db:seed:hierarchy": "node backend/scripts/seed-academic-hierarchy.js",
+    "setup": "node scripts/setup.mjs",
+    "db:deploy": "npm run db:deploy -w backend",
+    "db:status": "npm run db:status -w backend",
+    "db:permissions": "npm run db:permissions -w backend",
+    "db:admin": "npm run db:admin -w backend",
+    "db:seed:functional": "node backend/scripts/seed-functional-hierarchy.js",
+    "db:seed:specialized": "node backend/scripts/seed-specialized-hierarchy.js",
+    "build:mobile": "node scripts/build-mobile.mjs",
+    "mobile:serve": "node backend/scripts/serve-mobile-preview.js",
+    "repo:export": "node scripts/export-repository.mjs",
+    "repo:check": "node scripts/repository-check.mjs",
+    "mobile:prepare": "node scripts/prepare-mobile.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

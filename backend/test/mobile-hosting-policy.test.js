@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mobileSettings} from '../src/hosting/mobile-policy.js';
+import {isApiPath,isWebPath} from '../src/hosting/web-policy.js';
+const sample={ERP_MOBILE_ORIGIN:'https://workstation.example.ts.net',ERP_MOBILE_DATABASE_URL:'postgresql://test:example-only@127.0.0.1:5432/education_erp_test_mobile_01?schema=public',ERP_MOBILE_SYNTHETIC_ONLY:'YES'};
+test('mobile settings permit explicit synthetic local database and trusted HTTPS hostname',()=>{const c=mobileSettings(sample);assert.equal(c.origin,sample.ERP_MOBILE_ORIGIN);assert.equal(c.databaseName,'education_erp_test_mobile_01');});
+test('preview refuses current ERP, remote database, alternate schema, HTTP, arbitrary domain and missing consent',()=>{for(const changes of [{ERP_MOBILE_DATABASE_URL:sample.ERP_MOBILE_DATABASE_URL.replace('education_erp_test_mobile_01','education_erp')},{ERP_MOBILE_DATABASE_URL:sample.ERP_MOBILE_DATABASE_URL.replace('127.0.0.1','db.example.com')},{ERP_MOBILE_DATABASE_URL:sample.ERP_MOBILE_DATABASE_URL.replace('public','private')},{ERP_MOBILE_ORIGIN:'http://workstation.example.ts.net'},{ERP_MOBILE_ORIGIN:'https://example.com'},{ERP_MOBILE_SYNTHETIC_ONLY:'NO'}])assert.throws(()=>mobileSettings({...sample,...changes}));});
+test('static fallback excludes API routes, hidden files and encoded traversal',()=>{for(const path of ['/api','/api/v1/auth/me','/%61pi/v1','/.env','/%2e%2e/backend/.env','/x%5cy','/%'])assert.equal(isWebPath(path),false,path);assert.equal(isApiPath('/API/v1'),true);for(const p of ['/','/login','/portal/123','/assets/app.js'])assert.equal(isWebPath(p),true);});

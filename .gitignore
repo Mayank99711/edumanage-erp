@@ -1,0 +1,46 @@
+# Dependencies and generated output
+node_modules/
+dist/
+coverage/
+.vite/
+.cache/
+*.log
+*.tsbuildinfo
+
+# Secrets (only templates are committed)
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.kdbx
+.npmrc
+
+# Data, backups, uploads and local fixture reports
+.private-learning-files/
+uploads/
+backups/
+backup/
+*.dump
+*.backup
+*.bak
+*.sql.gz
+*.sqlite*
+*.db
+hierarchy-seed-result*.json
+hierarchy-functional-result*.json
+specialized-seed-result*.json
+*seed-result*.json
+.erp-*-state.json
+FILE-CHECKSUMS.json
+evidence/
+
+# Editor and OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

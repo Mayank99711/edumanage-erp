@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {portalMediaScope,enrollmentScope} from '../src/modules/media/portal-policy.js';
+const instituteId='11111111-1111-4111-8111-111111111111', recordId='22222222-2222-4222-8222-222222222222';
+const user={id:'user-a',status:'ACTIVE',emailVerifiedAt:new Date()};
+const tenant=role=>({instituteId,role,membershipId:'membership-a'});
+test('student image scope requires own active enrollment',()=>{assert.deepEqual(portalMediaScope(tenant('STUDENT'),user,'student',recordId).where,{id:recordId,instituteId,status:'ACTIVE',student:{userId:user.id}})});
+test('parent image scope requires active linked guardian in tenant',()=>{assert.deepEqual(portalMediaScope(tenant('PARENT'),user,'student',recordId).where.guardians.some,{instituteId,active:true,guardian:{userId:user.id}})});
+test('institution logo cannot cross tenant',()=>{assert.throws(()=>portalMediaScope(tenant('STUDENT'),user,'institute',recordId));assert.equal(portalMediaScope(tenant('STUDENT'),user,'institute',instituteId).where.id,instituteId)});
+test('employee photos require own membership and active branch or unassigned',()=>{const q=portalMediaScope(tenant('EMPLOYEE'),user,'employee',recordId).where;assert.equal(q.membershipId,'membership-a');assert.equal(q.membership.userId,user.id);assert.equal(q.active,true);assert.deepEqual(q.OR,[{branchId:null},{branch:{active:true}}])});
+test('employee course cover requires assigned course and LMS permission',()=>{const q=portalMediaScope(tenant('EMPLOYEE'),user,'course',recordId);assert.equal(q.permission,'lms.view');assert.equal(q.where.instructors.some.employee.membershipId,'membership-a')});
+test('student course cover requires own active enrollment',()=>{const q=portalMediaScope(tenant('STUDENT'),user,'course',recordId);assert.equal(q.where.studentEnrollments.some.student.userId,user.id);assert.equal(q.where.studentEnrollments.some.status,'ACTIVE')});
+test('unsupported kinds, roles and unverified users fail closed',()=>{for(const [role,kind] of [['PARENT','employee'],['PARENT','course'],['STUDENT','employee'],['EMPLOYEE','student'],['INSTITUTE_ADMIN','student']])assert.throws(()=>portalMediaScope(tenant(role),user,kind,recordId));assert.throws(()=>portalMediaScope(tenant('STUDENT'),{...user,emailVerifiedAt:null},'student',recordId));assert.throws(()=>enrollmentScope(null,user.id))});

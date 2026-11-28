@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {websiteImageFormat,websiteImageFolder,publishedCover,WEBSITE_IMAGE_LIMIT} from '../../src/modules/institute-admin/website-image-policy.js';
+import {websiteContentError} from '../../src/modules/institute-admin/website-policy.js';
+const url='https://res.cloudinary.com/test/image/upload/v1/campus.jpg',content=url+' | Campus';
+test('home allows one image',()=>assert.equal(websiteContentError('Home',content),null));
+test('home rejects multiple images',()=>assert.ok(websiteContentError('Home',content+'\n'+content)));
+test('home rejects arbitrary URLs',()=>assert.ok(websiteContentError('Home','https://example.com/a.jpg | Photo')));
+test('draft cover is never returned',()=>assert.equal(publishedCover([{title:'Home: cover',content,published:false}]),null));
+test('published cover is selected',()=>assert.deepEqual(publishedCover([{title:'Home: cover',content,published:true}]),{url,caption:'Campus'}));
+test('gallery does not become cover',()=>assert.equal(publishedCover([{title:'Gallery: photos',content,published:true}]),null));
+test('tenant folder is isolated',()=>{assert.notEqual(websiteImageFolder('tenant-a'),websiteImageFolder('tenant-b'));assert.throws(()=>websiteImageFolder('../other'));});
+test('reject non images, oversized and missing data',()=>{for(const b of [null,Buffer.from('<svg>abcdef</svg>'),Buffer.alloc(WEBSITE_IMAGE_LIMIT+1)])assert.equal(websiteImageFormat(b),null);});
+test('recognize jpg signature',()=>assert.equal(websiteImageFormat(Buffer.from([255,216,255,0,0,0,0,0,0,0,255,217])),'jpg'));
+test('recognize png signature',()=>assert.equal(websiteImageFormat(Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),Buffer.alloc(4),Buffer.from('IHDR')])),'png'));

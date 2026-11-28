@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {initialNavbarState,advanceNavbar} from '../src/features/public/model/navbar-scroll-state.js';
+const move=(ys,start=0)=>ys.reduce((s,y)=>advanceNavbar(s,y),initialNavbarState(start));
+test('navbar is visible at top',()=>assert.deepEqual(initialNavbarState(),{position:0,direction:0,distance:0,hidden:false,atTop:true}));
+test('scroll down hides below top zone',()=>assert.equal(move([80]).hidden,true));
+test('scroll up reveals before returning to page top',()=>assert.equal(move([300,280]).hidden,false));
+test('small scroll movements accumulate',()=>assert.equal(move([31,35,39],25).hidden,true));
+test('tiny alternating movements do not flicker',()=>assert.equal(move([101,100,101,100],100).hidden,false));
+test('hidden navbar does not flicker from single pixel bounce',()=>assert.equal(move([300,299,300,299]).hidden,true));
+test('open mobile menu locks visibility',()=>assert.equal(advanceNavbar(move([300]),340,true).hidden,false));
+test('top zone resets hidden state',()=>assert.equal(move([300,20]).hidden,false));
+test('negative overscroll is clamped',()=>assert.equal(advanceNavbar(move([300]),-20).position,0));
+test('route reset shows solid header at restored deep position',()=>{const s=initialNavbarState(800);assert.equal(s.hidden,false);assert.equal(s.atTop,false);});

@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {competingCovers,retireOtherCovers,publishedGalleryScope} from '../../src/modules/institute-admin/website-cover-publication.js';
+test('cover retirement scopes by tenant and excludes new cover',()=>assert.deepEqual(competingCovers('tenant-a','new'),{instituteId:'tenant-a',id:{not:'new'},published:true,title:{startsWith:'Home:'}}));
+test('only competing covers are unpublished and audited',async()=>{const updates=[],audits=[];const tx={publicSection:{findMany:async({where})=>{assert.equal(where.instituteId,'tenant-a');return [{id:'old1'},{id:'old2'}]},updateMany:async args=>{updates.push(args);return {count:1}}}};assert.equal(await retireOtherCovers(tx,'tenant-a','new',id=>audits.push(id)),2);assert.deepEqual(audits,['old1','old2']);for(const {where,data} of updates){assert.equal(where.instituteId,'tenant-a');assert.equal(where.published,true);assert.equal(data.published,false);assert.notEqual(where.id,'new');}});
+test('concurrent change fails rather than publishing with competing covers',async()=>{const tx={publicSection:{findMany:async()=>[{id:'old'}],updateMany:async()=>({count:0})}};await assert.rejects(retireOtherCovers(tx,'tenant-a','new',()=>assert.fail()),/Concurrent/)});
+test('no previous cover is a valid first publication',async()=>assert.equal(await retireOtherCovers({publicSection:{findMany:async()=>[]}},'tenant-a','new',()=>assert.fail()),0));
+
+test('live gallery update requires tenant, record, publication and original version',()=>assert.deepEqual(publishedGalleryScope('tenant-a','gallery',{title:'Gallery: Campus',content:'old',displayOrder:3}),{instituteId:'tenant-a',id:'gallery',published:true,title:'Gallery: Campus',content:'old',displayOrder:3}));
