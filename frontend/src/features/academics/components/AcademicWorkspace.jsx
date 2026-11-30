@@ -8,6 +8,16 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../../../api/client";
 import { guidance, message, modules, references, singular, typeLabels, types } from "../model/academic-config.js";
+import { sectionClassOptions, sectionListParams } from "../model/section-display.js";
+
+async function allAcademicRecords(base, resource, status = "active") {
+  const records = [];
+  for (let page = 1; ; page++) {
+    const { data } = await api.get(`${base}/${resource}`, { params: { status, limit: 100, page } });
+    records.push(...data.items);
+    if (page >= data.meta.totalPages) return records;
+  }
+}
 
 export function AcademicWorkspace({ instituteId, membership }) {
   const [params, setParams] = useSearchParams();
@@ -31,6 +41,9 @@ export function AcademicWorkspace({ instituteId, membership }) {
   const [categoryModule, setCategoryModule] = useState("COURSE");
   const [categoryLevel, setCategoryLevel] = useState("root");
   const [confirmation,setConfirmation]=useState(null);
+  const [sectionSession, setSectionSession] = useState("");
+  const [sectionClass, setSectionClass] = useState("");
+  const [sectionReferences, setSectionReferences] = useState({ classes: [], sessions: [], loading: true, error: "" });
 
   const [academicContext,setAcademicContext]=useState(null);
   const [contextError,setContextError]=useState(false);
@@ -42,6 +55,32 @@ export function AcademicWorkspace({ instituteId, membership }) {
 
   const base = `/institutes/${instituteId}/academics`;
   const refresh = () => setRevision(v => v + 1);
+  const changeSectionSession = value => { setSectionSession(value); setSectionClass(""); setPage(1); };
+  const changeSectionClass = value => { setSectionClass(value); setPage(1); };
+  const resetFilters = () => { setSearch(""); setStatus("all"); setPage(1); setSectionSession(""); setSectionClass(""); };
+
+  useEffect(() => {
+    if (tab !== "sections") return;
+    let cancelled = false;
+    setSectionReferences(previous => ({ ...previous, loading: true, error: "" }));
+    Promise.all([allAcademicRecords(base, "classes", "all"), allAcademicRecords(base, "academic-sessions", "all")])
+      .then(([classes, sessions]) => {
+        if (!cancelled) setSectionReferences({ classes, sessions, loading: false, error: "" });
+      })
+      .catch(e => {
+        if (!cancelled) setSectionReferences({ classes: [], sessions: [], loading: false, error: message(e) });
+      });
+    return () => { cancelled = true; };
+  }, [base, tab, revision]);
+
+  const sectionFilters = tab === "sections" ? {
+    sessionId: sectionSession, classId: sectionClass,
+    sessions: sectionReferences.sessions,
+    classes: sectionClassOptions(sectionReferences.classes, sectionReferences.sessions, sectionSession),
+    activeClasses: sectionClassOptions(sectionReferences.classes, sectionReferences.sessions, sectionSession, true).length,
+    loading: sectionReferences.loading, error: sectionReferences.error,
+    onSessionChange: changeSectionSession, onClassChange: changeSectionClass,
+  } : null;
 
   useEffect(() => {
     let cancelled = false;
@@ -51,10 +90,16 @@ export function AcademicWorkspace({ instituteId, membership }) {
     const timer = setTimeout(async () => {
       try {
         const { data } = await api.get(`${base}/${tab}`, {
-          params: { page, limit: 20, search, status, ...(tab === "categories" ? { type: categoryModule } : {}) }
+          params: { page, limit: 20, search, status,
+            ...(tab === "categories" ? { type: categoryModule } : {}),
+            ...(tab === "sections" ? sectionListParams(sectionSession, sectionClass) : {}) }
         });
 
         if (!cancelled) {
+          if (page > 1 && page > Math.max(1, data.meta.totalPages)) {
+            setPage(Math.max(1, data.meta.totalPages));
+            return;
+          }
           setItems(data.items);
           setTotal(data.meta.total);
           setPages(Math.max(1, data.meta.totalPages));
@@ -62,6 +107,8 @@ export function AcademicWorkspace({ instituteId, membership }) {
       } catch (e) {
         if (!cancelled) {
           setItems([]);
+          setTotal(0);
+          setPages(1);
           setError(message(e));
         }
       } finally {
@@ -73,25 +120,9 @@ export function AcademicWorkspace({ instituteId, membership }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [base, tab, page, search, status, revision, categoryModule]);
+  }, [base, tab, page, search, status, revision, categoryModule, sectionSession, sectionClass]);
 
-  async function allActive(resource) {
-    let result = [];
-    let current = 1;
-
-    do {
-      const { data } = await api.get(`${base}/${resource}`, {
-        params: { status: "active", limit: 100, page: current }
-      });
-
-      result.push(...data.items);
-
-      if (current >= data.meta.totalPages) break;
-      current++;
-    } while (true);
-
-    return result;
-  }
+  const allActive = resource => allAcademicRecords(base, resource);
 
   async function openForm(record = null, level = "root") {
     setCategoryLevel(record?.parentId ? "sub" : level);
@@ -106,7 +137,12 @@ export function AcademicWorkspace({ instituteId, membership }) {
       for (const field of config.fields) {
         if (references[field] &&
             !(record && config.immutable?.includes(field))) {
-          lookup[field] = (await allActive(references[field])).filter(r=>field!=="categoryId" || r.type==="COURSE");
+          if (tab === "sections" && field === "classId") {
+            const [classes, sessions] = await Promise.all([allActive("classes"), allActive("academic-sessions")]);
+            lookup[field] = sectionClassOptions(classes, sessions, "", true);
+          } else {
+            lookup[field] = (await allActive(references[field])).filter(r=>field!=="categoryId" || r.type==="COURSE");
+          }
         }
       }
 
@@ -124,7 +160,8 @@ export function AcademicWorkspace({ instituteId, membership }) {
 
 
       if (tab === "categories" && !record) values.type = categoryModule;
-      setForm({ id: record?.id, values });
+      if (!record && tab === "sections" && lookup.classId?.some(item => item.id === sectionClass)) values.classId = sectionClass;
+      setForm({ id: record?.id, values, ...(tab === "sections" && record ? { sectionRecord: record } : {}) });
     } catch (e) {
       setError(message(e));
     } finally {
@@ -256,7 +293,7 @@ export function AcademicWorkspace({ instituteId, membership }) {
             <button disabled={saving||restricted} onClick={()=>openForm()} className="edu-ws-primary"><Plus size={17}/> Create {singular[tab]}</button>
           </div>
         </header>
-        {['batches','classes','sections','courses'].includes(tab)&&<section className="edu-ws-info"><Info size={19}/><div><strong>Before you begin</strong><p>{{batches:"A batch requires an active course and an open academic session.",classes:"A class belongs to an existing academic session.",sections:"A section belongs to an existing class.",courses:"Course categories are optional. After saving a course, add its curriculum and materials in Learning content."}[tab]}</p><div className="edu-ws-info-links">{({batches:[['courses','Manage courses'],['academic-sessions','Manage sessions']],classes:[['academic-sessions','Manage sessions']],sections:[['classes','Manage classes']],courses:[['categories','Manage categories']]})[tab].map(([key,label])=><button key={key} disabled={saving} onClick={()=>navigateTab(key)}>{label} →</button>)}</div></div></section>}
+        {['batches','classes','sections','courses'].includes(tab)&&<section className="edu-ws-info"><Info size={19}/><div><strong>Before you begin</strong><p>{{batches:"A batch requires an active course and an open academic session.",classes:"A class belongs to an existing academic session.",sections:"Each section belongs to a class and its academic session. Filter by class or session to manage the correct group.",courses:"Course categories are optional. After saving a course, add its curriculum and materials in Learning content."}[tab]}</p><div className="edu-ws-info-links">{({batches:[['courses','Manage courses'],['academic-sessions','Manage sessions']],classes:[['academic-sessions','Manage sessions']],sections:[['classes','Manage classes']],courses:[['categories','Manage categories']]})[tab].map(([key,label])=><button key={key} disabled={saving} onClick={()=>navigateTab(key)}>{label} →</button>)}</div></div></section>}
         {restricted&&<p role="status" className="edu-ws-info">{contextError?"Unable to verify academic configuration. Refresh before creating records.":academicContext?"Existing records are retained for reference. New records of this type are not available in this institution’s academic mode.":"Checking academic configuration…"}</p>}
         {notice && <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">{notice}</p>}
         {error && <p role="alert"
@@ -265,7 +302,7 @@ export function AcademicWorkspace({ instituteId, membership }) {
         </p>}
 
         {tab === "categories" && <section className="edu-category-picker" aria-label="Choose category module"><strong>Choose the module to organize</strong><p>Categories group records. Subcategories are optional and belong to a main category.</p><div className="edu-category-tabs">{types.map(type=><button type="button" key={type} aria-pressed={categoryModule===type} disabled={saving} onClick={()=>{if(type===categoryModule)return;setCategoryModule(type);setPage(1);setItems([]);setLoading(true);setNotice("");}}>{typeLabels[type]}</button>)}</div><p>Managing <strong>{typeLabels[categoryModule]}</strong> categories.</p></section>}
-        <AcademicRecordTable config={config} error={error} instituteId={instituteId} items={items} loading={loading} openForm={openForm} openMapping={openMapping} page={page} pages={pages} refresh={refresh} saving={saving} search={search} setConfirmation={setConfirmation} setModalError={setModalError} setPage={setPage} setSearch={setSearch} setStatus={setStatus} status={status} tab={tab} total={total} />
+        <AcademicRecordTable sectionFilters={sectionFilters} resetFilters={resetFilters} config={config} error={error} instituteId={instituteId} items={items} loading={loading} openForm={openForm} openMapping={openMapping} page={page} pages={pages} refresh={refresh} saving={saving} search={search} setConfirmation={setConfirmation} setModalError={setModalError} setPage={setPage} setSearch={setSearch} setStatus={setStatus} status={status} tab={tab} total={total} />
       {confirmation && <AcademicArchiveDialog confirmation={confirmation} deactivate={deactivate} modalError={modalError} saving={saving} setConfirmation={setConfirmation} tab={tab} />}
       {(form || mapping) && (
         <AcademicEditorDialog categoryLevel={categoryLevel} categoryModule={categoryModule} change={change} closeForm={closeForm} config={config} form={form} mapping={mapping} modalError={modalError} options={options} save={save} saveMapping={saveMapping} saving={saving} setForm={setForm} setMapping={setMapping} tab={tab} />

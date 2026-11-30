@@ -44,7 +44,7 @@ export const types = [
 
 export const typeLabels = { COURSE: "Course Management", EXAM: "Examinations", TRAINING: "Training", ACTIVITY: "Student Activities", EXPENSE: "Expenses & Accounting", DOCUMENT: "Documents", ENQUIRY_SOURCE: "Admission Enquiry", LIBRARY_BOOK: "Library Books" };
 
-export const guidance = { categories: "Organize records by their purpose. Course categories are available when creating courses.", "academic-sessions": "Create an academic period before adding classes or batches.", classes: "Create a class within an academic session, then configure its sections.", sections: "Divide an existing class into groups of students.", subjects: "Create subjects, then assign them to a class or course.", courses: "Create a course, classify it, then open Course Content to add curriculum, videos and books.", batches: "Choose an existing course and open academic session. Batch dates must fall within that session." };
+export const guidance = { categories: "Organize records by their purpose. Course categories are available when creating courses.", "academic-sessions": "Create an academic period before adding classes or batches.", classes: "Create a class within an academic session, then configure its sections.", sections: "Manage class-wise student sections, academic sessions and enrollment capacity.", subjects: "Create subjects, then assign them to a class or course.", courses: "Create a course, classify it, then open Course Content to add curriculum, videos and books.", batches: "Choose an existing course and open academic session. Batch dates must fall within that session." };
 
 export const references = {
   parentId: "categories",

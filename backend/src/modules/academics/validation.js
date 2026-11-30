@@ -52,6 +52,7 @@ export const definitions = {
     model: "academicSection",
     schema: z.object({
       ...base,
+      name: z.string().trim().min(1).max(120),
       code: z.string().trim().min(1).max(40).regex(/^[A-Za-z0-9_-]+$/).transform(v => v.toUpperCase()),
       classId: id,
       capacity
@@ -111,7 +112,9 @@ export const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
   search: z.string().trim().max(100).optional(),
   status: z.enum(["all", "active", "inactive"]).default("all"),
-  type: categoryType.optional()
+  type: categoryType.optional(),
+  classId: id.optional(),
+  sessionId: id.optional()
 }).strict();
 
 export const subjectAssignmentSchema = z.object({ subjectIds: z.array(id).max(200) }).strict();

@@ -9,10 +9,23 @@ export function academicService(db) {
   return {
     async list(instituteId, resource, config, query) {
       if (query.type && resource !== 'categories') throw new HttpError(400, 'INVALID_FILTER', 'Module filter applies to categories only');
+      if ((query.classId || query.sessionId) && resource !== 'sections') {
+        throw new HttpError(400, 'INVALID_FILTER', 'Class and session filters apply to sections only');
+      }
+      const contains = { contains: query.search, mode: 'insensitive' };
+      const sections = resource === 'sections';
       const where = { instituteId,
         ...(query.type ? { type: query.type } : {}),
         ...(query.status !== 'all' ? { active: query.status === 'active' } : {}),
-        ...(query.search ? { OR: [{ name: { contains: query.search, mode: 'insensitive' } }, { code: { contains: query.search, mode: 'insensitive' } }] } : {}),
+        ...(sections && query.classId ? { classId: query.classId } : {}),
+        ...(sections && query.sessionId ? { academicClass: { is: { sessionId: query.sessionId } } } : {}),
+        ...(query.search ? { OR: [
+          { name: contains }, { code: contains },
+          ...(sections ? [
+            { academicClass: { is: { name: contains } } },
+            { academicClass: { is: { code: contains } } },
+          ] : []),
+        ] } : {}),
       };
       const [items, total] = await repository.list(config.model, resource, where, query);
       return { items, meta: { total, page: query.page, limit: query.limit, totalPages: Math.ceil(total / query.limit) } };

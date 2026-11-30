@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'dotenv';
 import { mobileSettings } from '../src/hosting/mobile-policy.js';
+import { createLanHttpsServer } from '../src/hosting/lan-https.js';
 
 async function main() {
   // Dedicated file only; no real backend .env or provider credentials loaded.
@@ -24,7 +25,9 @@ async function main() {
     if (actual?.name !== config.databaseName || actual?.schema !== 'public') throw new Error('Preview database identity mismatch.');
     const { createApp } = await import('../src/app.js');
     const app = createApp({ db, origin: config.origin, webRoot: fileURLToPath(new URL('../../frontend/dist',import.meta.url)) });
-    const server = app.listen(4173, '127.0.0.1', () => console.log('Private HTTPS preview upstream: http://127.0.0.1:4173; expected origin: '+config.origin));
+    const server = config.mode === 'lan'
+      ? createLanHttpsServer(app, config).listen(4173, config.host, () => console.log('Private LAN HTTPS preview: '+config.origin+' (only configured phone and laptop IP allowed)'))
+      : app.listen(4173, '127.0.0.1', () => console.log('Private HTTPS preview upstream: http://127.0.0.1:4173; expected origin: '+config.origin));
     server.on('error', async () => { await db.$disconnect(); console.error('Preview listener failed.'); process.exitCode=1; });
     for (const signal of ['SIGINT','SIGTERM']) process.once(signal,()=>server.close(async()=>{await db.$disconnect();process.exit(0);}));
   } catch (err) { await db.$disconnect(); throw err; }
