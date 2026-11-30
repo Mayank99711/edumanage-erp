@@ -1,5 +1,6 @@
 import { FormDialog } from "../../../components/shared/Workspace";
 import { LockKeyhole } from "lucide-react";
+import { sectionClassLabel, sectionContext } from "../model/section-display.js";
 import { guidance, labels, references, singular, typeLabels, types } from "../model/academic-config.js";
 
 export function AcademicEditorDialog({ categoryLevel, categoryModule, change, closeForm, config, form, mapping, modalError, options, save, saveMapping, saving, setForm, setMapping, tab }) {
@@ -12,6 +13,11 @@ export function AcademicEditorDialog({ categoryLevel, categoryModule, change, cl
                 {modalError}
               </p>}
 
+              {!mapping && tab === "sections" && form.sectionRecord && <p className="edu-ws-form-note">
+                Assigned class: <strong>{sectionContext(form.sectionRecord).className}</strong><br/>
+                Academic session: <strong>{sectionContext(form.sectionRecord).sessionName}</strong><br/>
+                The parent class cannot be changed after creation.
+              </p>}
               {mapping ? (mapping.subjects.length?mapping.subjects.map(subject => (
                 <label key={subject.id} className="edu-ws-check">
                   <input type="checkbox"
@@ -48,7 +54,7 @@ export function AcademicEditorDialog({ categoryLevel, categoryModule, change, cl
                                 (record.type === form.values.type && !record.parentId))
                               .map(record => <option key={record.id}
                                 value={record.id}>
-                                {record.name} ({record.code})
+                                {tab === "sections" && field === "classId" ? sectionClassLabel(record) : `${record.name} (${record.code})`}
                               </option>)}
                       </select>
                     ) : field === "description" ? (
@@ -66,7 +72,7 @@ export function AcademicEditorDialog({ categoryLevel, categoryModule, change, cl
                         min={field==="endDate"?form.values.startDate||undefined:["capacity", "durationDays"].includes(field)?1:undefined}
                         max={field==="capacity"?100000:field==="durationDays"?36500:undefined}
                         step={["capacity","durationDays"].includes(field)?1:undefined}
-                        minLength={field==="name"?2:undefined}
+                        minLength={field==="name"?(tab==="sections"?1:2):undefined}
                         maxLength={field==="name"?120:undefined}
                         value={form.values[field]}
                         onChange={e => change(field, e.target.value)}

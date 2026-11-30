@@ -12,8 +12,19 @@ export function auditAcademic(tx, context, action, entityType, entityId) {
 export function academicRepository(db) {
   return {
     list(model, resource, where, query) {
+      const sections = resource === 'sections';
+      const include = sections ? {
+        academicClass: { select: { id: true, name: true, code: true, sessionId: true,
+          session: { select: { id: true, name: true, code: true, active: true, closed: true } },
+        } },
+        _count: { select: { studentEnrollments: { where: { instituteId: where.instituteId, status: 'ACTIVE' } } } },
+      } : resource === 'categories' ? { parent: { select: { id: true, name: true } } } : undefined;
+      const orderBy = sections ? [
+        { academicClass: { session: { startDate: 'desc' } } },
+        { academicClass: { name: 'asc' } }, { classId: 'asc' }, { name: 'asc' }, { id: 'asc' },
+      ] : [{ name: 'asc' }, { id: 'asc' }];
       return db.$transaction([
-        db[model].findMany({ where, ...(resource === 'categories' ? { include: { parent: { select: { id: true, name: true } } } } : {}), orderBy: [{ name: 'asc' }, { id: 'asc' }], skip: (query.page - 1) * query.limit, take: query.limit }),
+        db[model].findMany({ where, ...(include ? { include } : {}), orderBy, skip: (query.page - 1) * query.limit, take: query.limit }),
         db[model].count({ where }),
       ]);
     },
