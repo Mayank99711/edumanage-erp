@@ -45,7 +45,10 @@ export function academicRoutes(db, origin) {
     router.get(path, requirePermission(db, `${permission}.view`), wrap(handlers.list));
     router.post(path, requirePermission(db, `${permission}.create`), wrap(handlers.create));
     router.patch(`${path}/:id`, requirePermission(db, `${permission}.update`), wrap(handlers.update));
-    if (resource !== 'academic-sessions') router.delete(`${path}/:id`, requirePermission(db, `${permission}.delete`), wrap(handlers.deactivate));
+    if (resource !== 'academic-sessions') {
+      router.post(`${path}/:id/activate`, requirePermission(db, `${permission}.update`), wrap(handlers.activate));
+      router.delete(`${path}/:id`, requirePermission(db, `${permission}.delete`), wrap(handlers.deactivate));
+    }
   }
   router.post('/academic-sessions/:id/close', requirePermission(db, 'academic_sessions.close'), wrap(controller.closeSession));
   for (const [resource, model, mapping, field] of [
@@ -61,6 +64,11 @@ export function academicRoutes(db, origin) {
     if (error.code === "P2002") {
       return next(new HttpError(409, "DUPLICATE_RECORD",
         "Record already exists"));
+    }
+
+    if (error.code === "P2034") {
+      return next(new HttpError(409, "ACADEMIC_CONFLICT",
+        "Academic records changed concurrently. Refresh and try again"));
     }
 
     if (error.code === "P2025") {

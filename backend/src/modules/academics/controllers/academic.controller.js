@@ -22,6 +22,10 @@ export function academicController(service) {
           const input = parse(updateSchema, req.body);
           res.json({ data: await service.update(context(req), resource, config, recordId, input) });
         },
+        async activate(req, res) {
+          await service.activate(context(req), resource, config, parse(id, req.params.id));
+          res.json({ message: 'Record activated' });
+        },
         async deactivate(req, res) {
           await service.deactivate(context(req), resource, config, parse(id, req.params.id));
           res.json({ message: 'Record deactivated' });

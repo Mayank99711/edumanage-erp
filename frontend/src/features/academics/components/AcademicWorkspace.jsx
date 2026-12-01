@@ -219,20 +219,24 @@ export function AcademicWorkspace({ instituteId, membership }) {
     }
   }
 
-  async function deactivate(record) {
+  async function changeRecordStatus(record) {
     const closing = tab === "academic-sessions";
+    const activating = !closing && !record.active;
 
     setSaving(true);
     setError("");
+    setModalError("");
+    setNotice("");
 
     try {
       const url = `${base}/${tab}/${record.id}`;
 
       if (closing) await api.post(`${url}/close`);
+      else if (activating) await api.post(`${url}/activate`);
       else await api.delete(url);
 
       setConfirmation(null);
-      setNotice(`${record.name} ${closing?"closed":"deactivated"} successfully.`);
+      setNotice(`${record.name} ${closing ? "closed" : activating ? "activated" : "deactivated"} successfully.`);
       refresh();
     } catch (e) {
       setModalError(message(e));
@@ -302,8 +306,8 @@ export function AcademicWorkspace({ instituteId, membership }) {
         </p>}
 
         {tab === "categories" && <section className="edu-category-picker" aria-label="Choose category module"><strong>Choose the module to organize</strong><p>Categories group records. Subcategories are optional and belong to a main category.</p><div className="edu-category-tabs">{types.map(type=><button type="button" key={type} aria-pressed={categoryModule===type} disabled={saving} onClick={()=>{if(type===categoryModule)return;setCategoryModule(type);setPage(1);setItems([]);setLoading(true);setNotice("");}}>{typeLabels[type]}</button>)}</div><p>Managing <strong>{typeLabels[categoryModule]}</strong> categories.</p></section>}
-        <AcademicRecordTable sectionFilters={sectionFilters} resetFilters={resetFilters} config={config} error={error} instituteId={instituteId} items={items} loading={loading} openForm={openForm} openMapping={openMapping} page={page} pages={pages} refresh={refresh} saving={saving} search={search} setConfirmation={setConfirmation} setModalError={setModalError} setPage={setPage} setSearch={setSearch} setStatus={setStatus} status={status} tab={tab} total={total} />
-      {confirmation && <AcademicArchiveDialog confirmation={confirmation} deactivate={deactivate} modalError={modalError} saving={saving} setConfirmation={setConfirmation} tab={tab} />}
+        <AcademicRecordTable sectionFilters={sectionFilters} resetFilters={resetFilters} config={config} error={error} instituteId={instituteId} items={items} loading={loading} openForm={openForm} openMapping={openMapping} page={page} pages={pages} refresh={refresh} restricted={restricted} saving={saving} search={search} setConfirmation={setConfirmation} setModalError={setModalError} setPage={setPage} setSearch={setSearch} setStatus={setStatus} status={status} tab={tab} total={total} />
+      {confirmation && <AcademicArchiveDialog confirmation={confirmation} changeRecordStatus={changeRecordStatus} modalError={modalError} saving={saving} setConfirmation={setConfirmation} tab={tab} />}
       {(form || mapping) && (
         <AcademicEditorDialog categoryLevel={categoryLevel} categoryModule={categoryModule} change={change} closeForm={closeForm} config={config} form={form} mapping={mapping} modalError={modalError} options={options} save={save} saveMapping={saveMapping} saving={saving} setForm={setForm} setMapping={setMapping} tab={tab} />
       )}

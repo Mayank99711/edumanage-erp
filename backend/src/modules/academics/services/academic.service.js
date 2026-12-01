@@ -63,7 +63,26 @@ export function academicService(db) {
         const result = await repository.deactivate(tx, config.model, instituteId, recordId);
         if (!result.count) throw new HttpError(404, 'NOT_FOUND', 'Active record not found');
         await auditAcademic(tx, context, 'ACADEMIC_DEACTIVATED', config.model, recordId);
-      });
+      }, { isolationLevel: 'Serializable' });
+    },
+    activate(context, resource, config, recordId) {
+      const { instituteId } = context;
+      return db.$transaction(async tx => {
+        if (!['categories', 'classes', 'sections', 'subjects', 'courses', 'batches'].includes(resource)) {
+          throw new HttpError(400, 'ACTIVATION_NOT_SUPPORTED', 'This academic resource cannot be reactivated');
+        }
+        const existing = await repository.find(tx, config.model, instituteId, recordId);
+        if (!existing) throw new HttpError(404, 'NOT_FOUND', 'Record not found');
+        if (existing.active) throw new HttpError(409, 'ALREADY_ACTIVE', 'Record is already active. Refresh and try again.');
+        if (['classes', 'sections', 'courses', 'batches'].includes(resource)) {
+          const policy = await institutionPolicy(tx, instituteId);
+          assertAcademicResource(newAdmissionMode(policy), resource);
+        }
+        await validateReferences(tx, resource, instituteId, existing);
+        const result = await repository.activate(tx, config.model, instituteId, recordId);
+        if (!result.count) throw new HttpError(409, 'ACTIVATION_CONFLICT', 'Record changed. Refresh and try again.');
+        await auditAcademic(tx, context, 'ACADEMIC_REACTIVATED', config.model, recordId);
+      }, { isolationLevel: 'Serializable' });
     },
     closeSession(context, recordId) {
       const { instituteId } = context;
@@ -72,7 +91,7 @@ export function academicService(db) {
         const result = await repository.closeSession(tx, instituteId, recordId);
         if (!result.count) throw new HttpError(404, 'NOT_FOUND', 'Open session not found');
         await auditAcademic(tx, context, 'SESSION_CLOSED', 'AcademicSession', recordId);
-      });
+      }, { isolationLevel: 'Serializable' });
     },
     async listSubjects(instituteId, model, mapping, field, recordId) {
       const record = await repository.find(db, model, instituteId, recordId);

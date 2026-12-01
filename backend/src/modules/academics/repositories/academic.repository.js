@@ -41,6 +41,9 @@ export function academicRepository(db) {
     deactivate(tx, model, instituteId, id) {
       return tx[model].updateMany({ where: { id, instituteId, active: true }, data: { active: false } });
     },
+    activate(tx, model, instituteId, id) {
+      return tx[model].updateMany({ where: { id, instituteId, active: false }, data: { active: true } });
+    },
     closeSession(tx, instituteId, id) {
       return tx.academicSession.updateMany({ where: { id, instituteId, active: true, closed: false }, data: { closed: true, active: false } });
     },

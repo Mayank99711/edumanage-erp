@@ -20,7 +20,7 @@ function SectionCells({ record }) {
   </>;
 }
 
-export function AcademicRecordTable({ sectionFilters, resetFilters, config, error, instituteId, items, loading, openForm, openMapping, page, pages, refresh, saving, search, setConfirmation, setModalError, setPage, setSearch, setStatus, status, tab, total }) {
+export function AcademicRecordTable({ sectionFilters, resetFilters, config, error, instituteId, items, loading, openForm, openMapping, page, pages, refresh, restricted, saving, search, setConfirmation, setModalError, setPage, setSearch, setStatus, status, tab, total }) {
   const sections = tab === "sections";
   const hasFilters = Boolean(search || status !== "all" || sectionFilters?.classId || sectionFilters?.sessionId);
   const headings = sections ? ["Class", "Academic session", "Section", "Code", "Enrollment / capacity", "Status", "Actions"]
@@ -119,7 +119,14 @@ export function AcademicRecordTable({ sectionFilters, resetFilters, config, erro
                               ? "Close" : "Deactivate"}
                           </button>
                         </div>
-                      ) : sections ? <span className="edu-section-meta">No active actions</span> : null}
+                      ) : tab !== "academic-sessions" && !record.closed ? (
+                        <div className="edu-ws-row-actions">
+                          <button type="button" disabled={saving || restricted}
+                            onClick={() => {setModalError("");setConfirmation(record);}}
+                            aria-label={sections ? `Activate ${sectionContext(record).className}, ${record.name}, ${sectionContext(record).sessionName}` : `Activate ${record.name}`}
+                            className="text-blue-700">Activate</button>
+                        </div>
+                      ) : <span className="edu-section-meta">No active actions</span>}
                     </td>
                   </tr>
                 ))}
