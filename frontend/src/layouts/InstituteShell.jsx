@@ -1,6 +1,7 @@
 import {useModuleScroll,useSidebarPosition} from '../app/routing/RouteScroll';
+import {toggleSidebarGroup,restoreSidebarPosition} from '../app/routing/route-scroll.js';
 import {NotificationCenter} from '../features/notifications/components/NotificationCenter';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, LayoutDashboard, Users, ShieldCheck, CalendarDays, FolderTree, GraduationCap, BookOpen, Layers, LibraryBig, ClipboardList, LogOut, Menu, X, ChevronRight, ChevronDown, ArrowLeftRight, Wallet, Megaphone, Bus, BedDouble, Award } from 'lucide-react';
 import { api } from '../api/client';
@@ -35,8 +36,8 @@ export function InstituteShell({ instituteId, membership, active, onNavigate, bu
   const [signoutError,setSignoutError] = useState('');
   const root = `/institute-admin/${instituteId}`;
   const [loadedContext,setLoadedContext]=useState(null);
-  const [openGroup,setOpenGroup]=useState(null);
-  const navRef = useRef(null);
+  const [openGroups,setOpenGroups]=useState(()=>operationGroups.filter(g=>g.items.some(([key])=>active===`operations:${key}`)).map(g=>g.id));
+  const navRef = useRef(null), pendingSidebarPosition=useRef(null);
   const kind=active?.startsWith('operations:')?active.slice(11):null;
   const context=operationsContext===undefined?loadedContext:operationsContext;
   const visibleGroups=operationGroups.filter(g=>!g.collegeOnly||context?.academicKind==='COLLEGE');
@@ -51,12 +52,14 @@ export function InstituteShell({ instituteId, membership, active, onNavigate, bu
     api.get(`/institutes/${instituteId}/operations/context`).then(r=>{if(live)setLoadedContext(r.data)}).catch(()=>{if(live)setLoadedContext(null)});
     return()=>{live=false};
   },[instituteId,membership?.id,operationsContext]);
-  useEffect(()=>{setOpenGroup(activeGroup||null)},[activeGroup]);
+  useEffect(()=>{if(activeGroup)setOpenGroups(groups=>groups.includes(activeGroup)?groups:[...groups,activeGroup]);},[activeGroup]);
+  useLayoutEffect(()=>{if(pendingSidebarPosition.current!==null){restoreSidebarPosition(navRef.current,pendingSidebarPosition.current);pendingSidebarPosition.current=null;}},[openGroups,query]);
+  function toggleGroup(id){pendingSidebarPosition.current=navRef.current?.scrollTop??null;if(query.trim()){setQuery('');setOpenGroups(groups=>groups.includes(id)?groups:[...groups,id]);}else setOpenGroups(groups=>toggleSidebarGroup(groups,id));}
   useModuleScroll(`${instituteId}:${active}`);
-  useSidebarPosition(navRef,`institute:${instituteId}`,active,openGroup);
+  useSidebarPosition(navRef,`institute:${instituteId}`,active);
   function operationNav(){return <div className="edu-ws-nav-group edu-ws-service-nav"><h2>Institution services</h2>{searchedGroups.map(({id,label,icon:Icon,items})=>{
-    const expanded=!!query.trim()||openGroup===id;
-    return <div key={id} className="edu-ws-service-group"><button type="button" className="edu-ws-service-toggle" aria-expanded={expanded} aria-controls={`edu-service-${id}`} data-active={activeGroup===id} disabled={busy} onClick={()=>{if(query.trim())setQuery('');setOpenGroup(expanded?null:id)}}><Icon size={17}/><span>{label}</span>{expanded?<ChevronDown size={15}/>:<ChevronRight size={15}/>}</button><div id={`edu-service-${id}`} className="edu-ws-service-items" hidden={!expanded}>{items.map(([key,text])=><Link key={key} to={`${root}/operations?module=${key}`} aria-current={kind===key?'page':undefined} aria-disabled={busy||undefined} onClick={e=>{if(busy){e.preventDefault();return;}setMobile(false)}}>{text}</Link>)}</div></div>;
+    const expanded=!!query.trim()||openGroups.includes(id);
+    return <div key={id} className="edu-ws-service-group"><button type="button" className="edu-ws-service-toggle" aria-expanded={expanded} aria-controls={`edu-service-${id}`} data-active={activeGroup===id} disabled={busy} onClick={()=>toggleGroup(id)}><Icon size={17}/><span>{label}</span>{expanded?<ChevronDown size={15}/>:<ChevronRight size={15}/>}</button><div id={`edu-service-${id}`} className="edu-ws-service-items" hidden={!expanded}>{items.map(([key,text])=><Link key={key} to={`${root}/operations?module=${key}`} aria-current={kind===key?'page':undefined} aria-disabled={busy||undefined} onClick={e=>{if(busy){e.preventDefault();return;}setMobile(false)}}>{text}</Link>)}</div></div>;
   })}</div>;}
   function href(key) {
     if (key==='hierarchy') return `/hierarchy/${instituteId}`;

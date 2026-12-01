@@ -74,7 +74,9 @@ export function guardDatabase(env,confirmedDb){
  if(!['development','test'].includes(env.NODE_ENV))fail('Seeder requires NODE_ENV=development or test; never production.');
  let url;try{url=new URL(env.DATABASE_URL);}catch{fail('DATABASE_URL must be configured in the backend environment.');}
  const name=decodeURIComponent(url.pathname.slice(1));
- if(!['postgres:','postgresql:'].includes(url.protocol)||!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||!/^education_erp(?:_(?:dev|test|release_test|hierarchy_test)(?:_[a-z0-9]+)*)?$/.test(name)||url.hash||[...url.searchParams].some(([k,v])=>k!=='schema'||v!=='public'))fail('Only an explicitly confirmed local education_erp development/test database and public schema are supported.');
+ const standard=/^education_erp(?:_(?:dev|test|release_test|hierarchy_test)(?:_[a-z0-9]+)*)?$/.test(name);
+ const razorpay=env.NODE_ENV==='test'&&env.ERP_ALLOW_TEST_DATABASE==='YES'&&/^education_erp_rzp_verify_[a-z0-9_]+$/.test(name);
+ if(!['postgres:','postgresql:'].includes(url.protocol)||!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||!(standard||razorpay)||url.hash||[...url.searchParams].some(([k,v])=>k!=='schema'||v!=='public'))fail('Only an explicitly confirmed local education_erp development/test database and public schema are supported.');
  if(confirmedDb!==name)fail(`Pass --confirm-db=${name} to confirm the exact target. No credentials are printed.`);
  return name;
 }

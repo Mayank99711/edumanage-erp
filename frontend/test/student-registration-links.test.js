@@ -7,7 +7,7 @@ test('institution website selects the matching native or specialized admission r
  const routes=source('../src/app/App.jsx');
  assert.ok(routes.includes('path="institute/:slug/admissions/apply"'));
  assert.ok(routes.includes('path="institute/:slug/specialized-apply"'));
- assert.ok(website.includes("to={base+(i.specializedAcademics?'/specialized-apply':'/admissions/apply')}>Student registration"));
+ assert.match(website, /to\s*=\s*\{\s*base\s*\+\s*\(\s*i\.specializedAcademics\s*\?\s*(['"])\/specialized-apply\1\s*:\s*(['"])\/admissions\/apply\2\s*\)\s*\}\s*>\s*Student registration\b/);
  assert.ok(website.includes('iw-mobile-register'));
 });
 test('academic and admissions pages both link to registration',()=>{
