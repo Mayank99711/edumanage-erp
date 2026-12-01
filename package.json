@@ -25,7 +25,14 @@
     "mobile:serve": "node backend/scripts/serve-mobile-preview.js",
     "repo:export": "node scripts/export-repository.mjs",
     "repo:check": "node scripts/repository-check.mjs",
-    "mobile:prepare": "node scripts/prepare-mobile.mjs"
+    "mobile:prepare": "node scripts/prepare-mobile.mjs",
+    "razorpay:init": "node scripts/razorpay-preview.mjs init",
+    "razorpay:prepare": "node scripts/razorpay-preview.mjs prepare",
+    "razorpay:seed:specialized": "node scripts/razorpay-preview.mjs seed-specialized",
+    "razorpay:enable-all": "node scripts/razorpay-preview.mjs enable-all",
+    "razorpay:check": "node scripts/razorpay-preview.mjs check",
+    "razorpay:dev": "node scripts/razorpay-preview.mjs dev",
+    "qa:dev": "node scripts/razorpay-preview.mjs qa-dev"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
